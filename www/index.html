@@ -125,7 +125,7 @@
   .empty { color: var(--soft); text-align: center; padding: 18px 8px; line-height: 1.5; }
 
   /* ---------- Share screen ---------- */
-  .qr-card { text-align: center; }
+  .qr-card { text-align: center; } .app-brand { color: var(--kraft-dark); font-size: 34px; line-height: 1.15; margin: 14px 0 12px; }
   .qr-box { width: 236px; height: 236px; margin: 8px auto 12px; background: #fff; border-radius: 18px; padding: 14px; border: 1px solid var(--line); }
   .qr-box svg { width: 100%; height: 100%; display: block; }
   .qr-name { font-family: "Lunch Hand", cursive; font-size: 32px; font-weight: 400; line-height: 1.2; }
@@ -436,7 +436,7 @@
 <!-- Share -->
 <section class="screen hidden" id="sShare">
   <div class="navbar"><button class="back-nav hidden" id="shareBack" aria-label="Back">‹</button><div class="t">My code</div></div>
-  <div class="card qr-card">
+  <div class="card qr-card"><div class="app-brand hand-text">Fill My Lunch Bag</div>
     <div class="tip" style="margin:0;">In person? Let them scan this with their phone camera to tip you lunch</div>
     <div class="qr-box" id="qrBox"></div>
     <div class="qr-name" id="qrName"></div>
