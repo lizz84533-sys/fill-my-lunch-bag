@@ -215,6 +215,12 @@
   .ringpct { position: absolute; left: 50%; bottom: -6px; transform: translateX(-50%); background: var(--kraft-dark); color: #fff; font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 999px; }
   .ringpct:empty { display: none; }
   .code-btn { display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 14px; }
+  .bank-card { background: var(--kraft-dark); color: #FFFDF8; border-radius: 18px; padding: 16px; margin-bottom: 12px; box-shadow: 0 6px 18px rgba(91,60,30,0.22); }
+  .bank-card .bk-top { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
+  .bank-card .bk-top svg { width: 20px; height: 20px; }
+  .bank-card .bk-title { font-family: Georgia, serif; font-weight: 700; font-size: 20px; line-height: 1.25; margin-top: 8px; }
+  .bank-card .bk-text { font-size: 14px; line-height: 1.4; color: #F6EBDA; margin-top: 6px; }
+  .bank-card .bk-btn { width: 100%; margin-top: 12px; padding: 14px; border: none; border-radius: 999px; background: #FFFDF8; color: var(--kraft-dark); font-weight: 700; font-size: 16px; }
   .code-btn svg { width: 22px; height: 22px; }
   .topbar .avatar-btn { width: 40px; height: 40px; border-radius: 50%; border: none; padding: 0; overflow: hidden; background: #EFE2CC; }
   .topbar .avatar-btn img { width: 100%; height: 100%; object-fit: cover; display: block; }
@@ -301,6 +307,12 @@
 <section class="screen hidden" id="sLunches">
   <div class="topbar"><div style="display:flex;align-items:center;gap:12px;min-width:0;"><button class="avatar-btn" id="meBtn" aria-label="Your account"><img id="mePic" src="logo.jpg" alt=""></button><div style="min-width:0;"><div class="bagtitle">Your lunch bag</div><div class="hello" id="hello" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin:0;"></div></div></div></div>
   <button class="hidden" id="refreshBtn" aria-hidden="true"><span></span></button>
+  <div class="bank-card hidden" id="bankCard">
+    <div class="bk-top"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10l9-6 9 6"/><path d="M5 10v8M9.5 10v8M14.5 10v8M19 10v8"/><path d="M3 20h18"/></svg>One more step</div>
+    <div class="bk-title">Connect your bank, then start sharing your scan code</div>
+    <div class="bk-text">Tips can't come in until your bank is connected. It takes about 5 minutes.</div>
+    <button class="bk-btn" id="bankCardBtn">Connect my bank</button>
+  </div>
   <div class="card hero">
     <div class="hero-row">
       <div class="left">
@@ -780,6 +792,7 @@
   // ---------- Render ----------
   function renderAll() {
     $('hello').textContent = me.name || '';
+    $('bankCard').classList.toggle('hidden', !!me.stripe_charges_enabled);
     $('mePic').src = me.avatar_url || 'logo.jpg';
     $('meBig').src = me.avatar_url || 'logo.jpg';
     $('meName').textContent = me.name || '';
@@ -1016,6 +1029,7 @@
     } catch (e) { toast('Could not remove photo'); }
   });
   $('bankBtn').addEventListener('click', () => openWeb(SITE + '/'));
+  $('bankCardBtn').addEventListener('click', () => { buzz('light'); openWeb(SITE + '/'); });
 
   function setBagLevel(pct) {}
   function setBag(pct) {}
