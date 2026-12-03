@@ -269,7 +269,7 @@
   <div class="login-wrap">
     <img class="login-logo" src="logo.jpg" alt="Fill My Lunch Bag">
     <h1 class="hand">Fill My Lunch Bag</h1>
-    <p class="sub" id="loginSub">For creators and everyday people. Sign up free so anyone who appreciates what you do can tip you lunch! Send them your link or let them scan your code.<br><br>Want to tip someone? Open their link or scan their code with your camera. No account needed.</p>
+    <p class="sub" id="loginSub">For creators and everyday people. Sign up free so anyone who appreciates what you do can tip you lunch! Send them your link or let them scan your code.</p>
     <div class="seg" id="authSeg"><button type="button" class="on" data-mode="login">Log in</button><button type="button" data-mode="signup">Sign up</button></div>
     <h2 id="forgotTitle" class="hidden" style="text-align:center;font-size:22px;margin:0 0 6px;">Reset your password</h2>
     <p id="forgotSub" class="sub hidden" style="margin-top:0;">This is only for people who signed up with email and a password. If you use Google or Apple, go back and tap that button instead.</p>
@@ -399,7 +399,7 @@
   <div class="card" id="pvBioCard"><div class="pv-bio" id="pvBio"></div></div>
   <div class="card pv-tip">
     <div class="pv-price"><span>Tip a lunch</span><b id="pvPrice">$0</b></div>
-    <p class="tip" style="margin:6px 0 12px;">People tip you from your link or by scanning your code. Tips are paid on the website with Stripe.</p>
+    <p class="tip" style="margin:6px 0 12px;">People tip you from your link or by scanning your code.</p>
     <button class="btn" id="pvCode">Show my code</button>
   </div>
   <div class="list-head"><h3>Posts</h3></div>
@@ -455,7 +455,7 @@
 <!-- Share -->
 <section class="screen hidden" id="sShare">
   <div class="navbar"><button class="back-nav hidden" id="shareBack" aria-label="Back">‹</button><div class="t">My code</div></div>
-  <div class="card qr-card"><div class="app-brand hand-text">Fill My Lunch Bag</div>
+  <div class="card qr-card"><div class="app-brand hand-text" id="appBrand">Fill My Lunch Bag</div>
     <div class="tip" style="margin:0;">In person? Let them scan this with their phone camera to tip you lunch</div>
     <div class="qr-box" id="qrBox"></div>
     <div class="qr-name" id="qrName"></div>
@@ -981,8 +981,9 @@
     $('editMsg').textContent = '';
     $('payoutText').textContent = me.stripe_charges_enabled ? '✅ Your bank is connected. Your tips go to it.' : 'Connect a bank so you can get paid. This opens on the website because Stripe handles it.';
   }
-  function openEdit() { if (!me) return; fillEdit(); buzz('light'); show('sEdit'); }
-  $('editBack').addEventListener('click', () => { buzz('light'); show('sSettings'); });
+  let editFrom = 'sSettings';
+  function openEdit() { if (!me) return; const cur = SCREENS.find(x => !$(x).classList.contains('hidden')); editFrom = cur === 'sPreview' ? 'sPreview' : 'sSettings'; fillEdit(); buzz('light'); show('sEdit'); }
+  $('editBack').addEventListener('click', () => { buzz('light'); show(editFrom); });
   $('saveEditBtn').addEventListener('click', async () => {
     const m = $('editMsg'); m.textContent = '';
     const name = $('editName').value.trim() || me.name;
@@ -1045,6 +1046,8 @@
     if (!me) return;
     const url = linkFor(me.handle);
     $('qrName').textContent = me.name || 'My lunch bag';
+    // Don't show the app name twice when the page is also called Fill My Lunch Bag
+    $('appBrand').classList.toggle('hidden', String(me.name || '').trim().toLowerCase() === 'fill my lunch bag');
     $('qrLink').textContent = url.replace('https://', '');
     try {
       const qr = window.qrcode(0, 'M');
