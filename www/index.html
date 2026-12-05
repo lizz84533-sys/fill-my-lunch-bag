@@ -522,6 +522,7 @@
   const HELP_EMAIL = 'buylunchh@gmail.com';
 
   const $ = id => document.getElementById(id);
+  const IS_NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
   const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
     auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, flowType: 'pkce' }
   });
@@ -652,6 +653,7 @@
   function showLogin() {
     stopPolling();
     show('sLogin');
+    if (IS_NATIVE) { $('tsLogin').classList.add('hidden'); return; }
     loadTurnstileScript();
     mountTurnstile();
   }
@@ -683,22 +685,29 @@
     if (!email) { m.textContent = 'Enter your email.'; return; }
     if (authMode !== 'forgot' && !password) { m.textContent = 'Enter your password.'; return; }
     if (authMode === 'signup' && password.length < 6) { m.textContent = 'Your password needs at least 6 characters.'; return; }
-    if (!tsToken) { m.textContent = 'Please finish the "Verify you are human" check first.'; return; }
-    const btn = $('loginBtn'); btn.disabled = true;
+    const btn = $('loginBtn');
+    let captcha = tsToken;
+    if (IS_NATIVE) {
+      btn.disabled = true; btn.textContent = 'Checking you are human...'; m.textContent = '';
+      captcha = await getCaptchaFromSafari();
+      btn.disabled = false; btn.textContent = BTN_TEXT[authMode];
+      if (!captcha) { m.textContent = 'The "Verify you are human" check was not finished. Tap the button to try again.'; return; }
+    } else if (!tsToken) { m.textContent = 'Please finish the "Verify you are human" check first.'; return; }
+    btn.disabled = true;
     btn.textContent = authMode === 'signup' ? 'Signing up...' : authMode === 'forgot' ? 'Sending...' : 'Logging in...';
     m.textContent = '';
     try {
       if (authMode === 'forgot') {
-        const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: SITE + '/', captchaToken: tsToken });
+        const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: SITE + '/', captchaToken: captcha });
         if (error) m.textContent = error.message;
         else { m.textContent = 'Check your email for a reset link. Open it to make a new password, then come back and log in.'; m.classList.add('ok-msg'); buzz('success'); }
       } else if (authMode === 'signup') {
-        const { data, error } = await sb.auth.signUp({ email, password, options: { emailRedirectTo: SITE + '/', captchaToken: tsToken } });
+        const { data, error } = await sb.auth.signUp({ email, password, options: { emailRedirectTo: SITE + '/', captchaToken: captcha } });
         if (error) m.textContent = /registered|exists/i.test(error.message) ? 'That email already has an account. Tap Log in instead.' : error.message;
         else if (!data.session) { m.textContent = 'Check your email to confirm your account, then come back and log in.'; m.classList.add('ok-msg'); }
         else { session = data.session; buzz('success'); $('password').value = ''; await afterLogin(); }
       } else {
-        const { data, error } = await sb.auth.signInWithPassword({ email, password, options: { captchaToken: tsToken } });
+        const { data, error } = await sb.auth.signInWithPassword({ email, password, options: { captchaToken: captcha } });
         if (error) { m.textContent = error.message === 'Invalid login credentials' ? 'That email or password is not right.' : error.message; }
         else { session = data.session; buzz('success'); $('password').value = ''; await afterLogin(); }
       }
@@ -753,12 +762,45 @@
     session = data.session; buzz('success');
     await afterLogin();
   }
+  // ---------- "Verify you are human" on the phone ----------
+  // Cloudflare's check only works on a real website, so on the iPhone the app
+  // opens buylunch.netlify.app/verify.html in Safari. When the check passes,
+  // that page sends the person back to the app with a one-time code.
+  const CAPTCHA_LINK = 'com.lizrodriguez.fillmylunchbag://captcha';
+  let captchaWaiter = null;
+  function getCaptchaFromSafari() {
+    const Browser = nativePlugin('Browser');
+    if (!Browser) return Promise.resolve(null);
+    return new Promise(resolve => {
+      let done = false, handle = null;
+      const finish = t => {
+        if (done) return; done = true; captchaWaiter = null;
+        try { if (handle && handle.remove) handle.remove(); } catch (e) {}
+        resolve(t || null);
+      };
+      captchaWaiter = finish;
+      try { Promise.resolve(Browser.addListener('browserFinished', () => setTimeout(() => finish(null), 800))).then(h => { handle = h; }).catch(() => {}); } catch (e) {}
+      Browser.open({ url: SITE + '/verify.html', presentationStyle: 'popover' }).catch(() => finish(null));
+    });
+  }
+  function handleAppLink(url) {
+    if (url && url.indexOf(CAPTCHA_LINK) === 0) {
+      let token = null;
+      try { token = new URL(url.replace(CAPTCHA_LINK, 'https://x/captcha')).searchParams.get('token'); } catch (e) {}
+      const Browser = nativePlugin('Browser');
+      try { if (Browser) Browser.close(); } catch (e) {}
+      if (captchaWaiter) captchaWaiter(token);
+      return;
+    }
+    finishOAuth(url);
+  }
+
   (function listenForAppLink() {
     const App = nativePlugin('App');
     if (!App) return;
     try {
-      App.addListener('appUrlOpen', ev => finishOAuth(ev && ev.url));
-      if (App.getLaunchUrl) App.getLaunchUrl().then(r => r && r.url && finishOAuth(r.url)).catch(() => {});
+      App.addListener('appUrlOpen', ev => handleAppLink(ev && ev.url));
+      if (App.getLaunchUrl) App.getLaunchUrl().then(r => r && r.url && handleAppLink(r.url)).catch(() => {});
     } catch (e) {}
   })();
 
